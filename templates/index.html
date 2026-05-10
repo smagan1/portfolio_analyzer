@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── CSS variables ── */
+    :root {
+      --bg:           #f5f5f0;
+      --bg-card:      #ffffff;
+      --bg-header:    #e8eaf0;
+      --bg-perf-head: #dde1ea;
+      --bg-legend:    #ffffff;
+      --bg-legend-hd: #f1f5f9;
+      --bg-legend-spy:#f8fafc;
+      --bg-tfoot:     #e8eaf0;
+      --bg-pill:      #f1f5f9;
+      --bg-chip:      #ffffff;
+      --bg-overlap:   #eff6ff;
+      --bg-summary:   #ffffff;
+      --bg-drag:      #eff6ff;
+      --text:         #1e293b;
+      --text-sub:     #64748b;
+      --text-muted:   #94a3b8;
+      --text-header:  #475569;
+      --border:       #e2e8f0;
+      --border-card:  #cbd5e1;
+      --border-perf:  #cbd5e1;
+      --border-head:  #cbd5e1;
+      --row-hover:    #eef2f7;
+      --perf-border:  #e2e8f0;
+      --badge-bg:     #dbeafe;
+      --badge-text:   #1d4ed8;
+      --cash-badge-bg:#d1fae5;
+      --cash-badge-tx:#065f46;
+      --cash-row-tx:  #64748b;
+      --overlap-bdr:  #bfdbfe;
+      --overlap-text: #1d4ed8;
+      --overlap-hov:  #dbeafe;
+    }
+
+    html.dark {
+      --bg:           #0f172a;
+      --bg-card:      #1e293b;
+      --bg-header:    #1e293b;
+      --bg-perf-head: #162032;
+      --bg-legend:    #1e293b;
+      --bg-legend-hd: #162032;
+      --bg-legend-spy:#162032;
+      --bg-tfoot:     #1e293b;
+      --bg-pill:      #273549;
+      --bg-chip:      #1e293b;
+      --bg-overlap:   #172037;
+      --bg-summary:   #1e293b;
+      --bg-drag:      #172037;
+      --text:         #e2e8f0;
+      --text-sub:     #94a3b8;
+      --text-muted:   #64748b;
+      --text-header:  #94a3b8;
+      --border:       #334155;
+      --border-card:  #334155;
+      --border-perf:  #334155;
+      --border-head:  #334155;
+      --row-hover:    #273549;
+      --perf-border:  #334155;
+      --badge-bg:     #1e3a5f;
+      --badge-text:   #93c5fd;
+      --cash-badge-bg:#064e3b;
+      --cash-badge-tx:#6ee7b7;
+      --cash-row-tx:  #64748b;
+      --overlap-bdr:  #1e3a5f;
+      --overlap-text: #93c5fd;
+      --overlap-hov:  #1e3a5f;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 2.5rem;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* ── Dark mode toggle ── */
+    .theme-toggle {
+      position: fixed; top: 1rem; right: 1.25rem; z-index: 100;
+      background: var(--bg-card); border: 1px solid var(--border-card);
+      border-radius: 20px; padding: 0.35rem 0.85rem;
+      display: flex; align-items: center; gap: 0.5rem;
+      cursor: pointer; font-size: 0.78rem; font-weight: 600;
+      color: var(--text-sub);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+      user-select: none;
+    }
+    .theme-toggle:hover { color: var(--text); border-color: var(--text-sub); }
+
+    h1 {
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--text-sub);
+      font-size: 0.9rem;
+      margin-bottom: 2rem;
+    }
+
+    /* ── Upload card ── */
+    .upload-card {
+      margin: 0 auto 2rem;
+      background: var(--bg-card);
+      border: 2px dashed var(--border-card);
+      border-radius: 16px;
+      padding: 1.5rem 2rem;
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      gap: 2rem;
+      transition: border-color 0.2s, background 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .upload-card.drag-over {
+      border-color: #2563eb;
+      background: var(--bg-drag);
+    }
+
+    /* Left: drop target area */
+    .upload-drop-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      flex: 0 0 220px;
+      border-right: 1px dashed var(--border-card);
+      padding-right: 2rem;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    /* Right: file list + buttons */
+    .upload-right {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .upload-icon { font-size: 2rem; }
+
+    .upload-label { font-size: 0.9rem; color: var(--text-sub); }
+    .upload-label span { color: #2563eb; cursor: pointer; text-decoration: underline; }
+
+    #file-input { display: none; }
+
+    /* ── File list ── */
+    .file-list {
+      text-align: left;
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      flex: 1;
+      overflow-y: auto;
+      max-height: 180px;
+      margin-bottom: 0.75rem;
+      align-content: flex-start;
+    }
+
+    .file-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: var(--bg-pill);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      transition: opacity 0.2s;
+      cursor: pointer;
+      user-select: none;
+      flex: 0 1 calc(50% - 0.2rem);
+      min-width: 0;
+    }
+
+    .file-pill.disabled { opacity: 0.45; }
+
+    .file-pill.error {
+      border-color: #fca5a5; background: #fef2f2; cursor: default;
+    }
+    html.dark .file-pill.error { border-color: #7f1d1d; background: #2d1212; }
+
+    .pill-error {
+      font-size: 0.72rem; color: #dc2626; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    html.dark .pill-error { color: #f87171; }
+
+    .file-pill input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 15px; height: 15px;
+      border: 2px solid var(--text-muted);
+      border-radius: 4px;
+      cursor: pointer;
+      flex-shrink: 0;
+      position: relative;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .file-pill input[type="checkbox"]:checked {
+      background: #2563eb;
+      border-color: #2563eb;
+    }
+
+    .file-pill input[type="checkbox"]:checked::after {
+      content: "";
+      position: absolute;
+      left: 3px; top: 0px;
+      width: 5px; height: 9px;
+      border: 2px solid #fff;
+      border-top: none; border-left: none;
+      transform: rotate(45deg);
+    }
+
+    .file-pill .pill-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .pill-count { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+
+    .file-pill .remove-btn {
+      background: none; border: none;
+      color: var(--text-muted); cursor: pointer;
+      font-size: 1rem; line-height: 1;
+      padding: 0 2px; flex-shrink: 0;
+    }
+    .file-pill .remove-btn:hover { color: #dc2626; }
+
+    /* ── Button row ── */
+    .btn-row {
+      display: flex; gap: 0.75rem;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .btn-analyze {
+      padding: 0.65rem 2.5rem;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff; font-size: 0.95rem; font-weight: 600;
+      border: none; border-radius: 10px;
+      cursor: pointer; transition: opacity 0.2s;
+    }
+    .btn-analyze:hover { opacity: 0.88; }
+    .btn-analyze:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .btn-reset {
+      padding: 0.65rem 1.5rem;
+      background: transparent; color: var(--text-sub);
+      font-size: 0.95rem; font-weight: 600;
+      border: 2px solid var(--border-card); border-radius: 10px;
+      cursor: pointer; transition: border-color 0.2s, color 0.2s;
+      display: none;
+    }
+    .btn-reset:hover { border-color: #dc2626; color: #dc2626; }
+
+    /* ── Status / error ── */
+    #status {
+      margin: 0 auto 1rem;
+      font-size: 0.85rem; color: var(--text-sub); text-align: center;
+    }
+    .error-msg { color: #dc2626 !important; }
+
+    /* ── Summary pills ── */
+    .summary-bar {
+      margin: 0 auto 1.5rem;
+      display: flex; gap: 1rem;
+      flex-wrap: wrap; justify-content: center;
+    }
+
+    .summary-pill {
+      background: var(--bg-summary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 1.5rem;
+      text-align: center; min-width: 160px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    .summary-pill .pill-label {
+      font-size: 0.72rem; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+    .summary-pill .pill-value { font-size: 1.35rem; font-weight: 700; }
+
+    .gain    { color: #16a34a; }
+    .loss    { color: #dc2626; }
+    .neutral { color: var(--text); }
+
+    /* ── Table ── */
+    .table-wrap { width: 100%; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+
+    thead th {
+      background: var(--bg-header);
+      color: var(--text-header);
+      font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; font-size: 0.72rem;
+      padding: 0.75rem 1rem;
+      text-align: left; white-space: nowrap;
+      cursor: pointer; user-select: none;
+      transition: color 0.15s;
+      border-bottom: 2px solid var(--border-head);
+    }
+    thead th:hover { color: var(--text); }
+    thead th.sort-active { color: #2563eb; }
+    thead th.num { text-align: right; }
+
+    .sort-icon {
+      display: inline-block; margin-left: 4px;
+      font-size: 0.65rem; opacity: 0.35; vertical-align: middle;
+    }
+    thead th.sort-active .sort-icon { opacity: 1; }
+
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+    tbody tr:hover { background: var(--row-hover) !important; }
+
+    td { padding: 0.65rem 1rem; white-space: nowrap; color: var(--text); }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .ticker-badge {
+      display: inline-block;
+      background: var(--badge-bg); color: var(--badge-text);
+      border-radius: 6px; padding: 0.2rem 0.55rem;
+      font-weight: 700; font-size: 0.82rem; letter-spacing: 0.04em;
+    }
+
+    .stars { color: #d97706; letter-spacing: 1px; font-size: 0.82rem; }
+    .stars-empty { color: var(--text-muted); }
+
+    /* ── Row highlight bands ── */
+    tbody tr.perf-red    { background: #fee2e2; }
+    tbody tr.perf-orange { background: #ffedd5; }
+    tbody tr.perf-green  { background: #dcfce7; }
+
+    html.dark tbody tr.perf-red    { background: #3b1212; }
+    html.dark tbody tr.perf-orange { background: #2e1a07; }
+    html.dark tbody tr.perf-green  { background: #052e16; }
+
+    /* ── Cash row ── */
+    .cash-row td { color: var(--cash-row-tx); font-style: italic; }
+    .cash-badge { background: var(--cash-badge-bg) !important; color: var(--cash-badge-tx) !important; }
+
+    /* ── Performance column headers ── */
+    thead th.perf-head {
+      background: var(--bg-perf-head);
+      border-left: 2px solid var(--border-perf);
+    }
+
+    /* ── Performance cells ── */
+    td.perf { text-align: right; font-variant-numeric: tabular-nums; border-left: 1px solid var(--perf-border); }
+    td.perf.loading { color: var(--text-muted); }
+
+    .perf-pos  { color: #16a34a; }
+    .perf-neg  { color: #dc2626; }
+    .perf-beat { color: #15803d; font-weight: 700; }
+    html.dark .perf-beat { color: #4ade80; }
+    .perf-miss { color: var(--text-muted); }
+
+    /* ── Legend ── */
+    .perf-legend {
+      display: flex; gap: 0; flex-direction: column;
+      font-size: 0.78rem; margin: 0 0 0.9rem;
+      background: var(--bg-legend); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    .legend-header {
+      padding: 0.5rem 0.9rem;
+      font-weight: 700; font-size: 0.72rem;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-sub); background: var(--bg-legend-hd);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .legend-rows { display: flex; flex-wrap: wrap; }
+
+    .legend-item {
+      display: flex; align-items: center; gap: 0.6rem;
+      padding: 0.45rem 0.9rem; flex: 1; min-width: 200px;
+      border-right: 1px solid var(--border);
+    }
+    .legend-item:last-of-type { border-right: none; }
+
+    .legend-swatch {
+      width: 28px; height: 18px; border-radius: 4px;
+      flex-shrink: 0; border: 1px solid rgba(0,0,0,0.08);
+    }
+
+    .legend-text strong { display: block; font-weight: 600; color: var(--text); font-size: 0.78rem; }
+    .legend-text span   { color: var(--text-sub); font-size: 0.72rem; }
+
+    .legend-spy {
+      padding: 0.4rem 0.9rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-header); font-size: 0.73rem;
+      background: var(--bg-legend-spy);
+    }
+
+    /* ── tfoot ── */
+    tfoot td {
+      background: var(--bg-tfoot); font-weight: 700;
+      padding: 0.75rem 1rem;
+      border-top: 2px solid var(--border-head); color: var(--text);
+    }
+    tfoot td.num { text-align: right; }
+
+    /* ── Active files bar ── */
+    .active-files-bar {
+      margin: 0 auto 1rem;
+      display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;
+    }
+
+    .active-file-chip {
+      font-size: 0.75rem;
+      background: var(--bg-chip); border: 1px solid var(--border);
+      border-radius: 20px; padding: 0.25rem 0.75rem; color: var(--text-sub);
+    }
+    .active-file-chip strong { color: var(--text); }
+
+    .active-files-label { font-size: 0.75rem; color: var(--text-muted); margin-right: 0.25rem; }
+
+    /* ── Overlap row ── */
+    .overlap-row {
+      margin-top: 0.4rem; width: 100%;
+      display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;
+    }
+    .overlap-label { font-size: 0.75rem; color: var(--text-muted); margin-right: 0.25rem; }
+    .overlap-chip {
+      font-size: 0.72rem;
+      background: var(--bg-overlap); border: 1px solid var(--overlap-bdr);
+      border-radius: 20px; padding: 0.2rem 0.65rem; color: var(--overlap-text);
+      cursor: default;
+    }
+    .overlap-chip:hover { background: var(--overlap-hov); }
+    .overlap-none { font-size: 0.72rem; color: var(--text-muted); font-style: italic; }
+
+    /* ── Table header bar ── */
+    .table-header-bar {
+      display: flex; justify-content: flex-end; align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .btn-csv {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.4rem 0.9rem;
+      background: var(--bg-card); border: 1px solid var(--border-card);
+      border-radius: 8px; font-size: 0.78rem; font-weight: 600;
+      color: var(--text-sub); cursor: pointer; text-decoration: none;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .btn-csv:hover { border-color: #2563eb; color: #2563eb; }
+
+    /* ── Spinner ── */
+    .spinner {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid var(--border); border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Sample link ── */
+    .sample-link {
+      display: block; text-align: left; margin-top: 0.5rem;
+      color: #2563eb; font-size: 0.8rem; cursor: pointer;
+      background: none; border: none; text-decoration: underline; padding: 0;
+    }
+    .sample-link:hover { color: #1d4ed8; }
+
+    /* ── Disclaimer ── */
+    .disclaimer {
+      max-width: 720px; margin: 0 auto 1.5rem;
+      background: #fffbeb; border: 1px solid #fde68a;
+      border-radius: 10px; padding: 0.65rem 1.1rem;
+      font-size: 0.8rem; color: #78350f; text-align: center;
+      line-height: 1.5;
+    }
+    html.dark .disclaimer {
+      background: #1c1507; border-color: #78350f; color: #fcd34d;
+    }
+
+    #results { display: none; }
+  </style>
+</head>
+<body>
+
+  <button class="theme-toggle" id="theme-toggle" title="Toggle dark mode">🌙 Dark</button>
+
+  <h1>Portfolio Tracker</h1>
+  <p class="subtitle">Upload brokerage CSV statements &mdash; holdings are consolidated automatically.</p>
+
+  <div class="disclaimer">
+    <strong>Disclaimer:</strong> This tool is for informational purposes only and does not constitute financial advice.
+    All data and analysis should be independently verified before making any investment decisions.
+  </div>
+
+  <!-- Upload card -->
+  <div class="upload-card" id="drop-zone">
+    <!-- Left: drop target -->
+    <div class="upload-drop-zone" onclick="document.getElementById('file-input').click()">
+      <div class="upload-icon">📂</div>
+      <p class="upload-label">
+        Drag &amp; drop CSV files here, or <span>browse</span>
+      </p>
+      <input type="file" id="file-input" accept=".csv" multiple />
+    </div>
+    <!-- Right: file list + actions -->
+    <div class="upload-right">
+      <div class="file-list" id="file-list"></div>
+      <div class="btn-row">
+        <button class="btn-analyze" id="analyze-btn" disabled>Analyze Portfolio</button>
+        <button class="btn-reset"   id="reset-btn">Reset</button>
+      </div>
+      <button class="sample-link" id="sample-btn">Load sample data (Fidelity + Chase + E*Trade)</button>
+    </div>
+  </div>
+
+  <div id="status"></div>
+
+  <div id="results">
+    <div class="active-files-bar" id="active-files-bar"></div>
+    <div class="active-files-bar" id="overlap-bar" style="display:none"></div>
+    <div class="summary-bar"      id="summary-bar"></div>
+
+    <!-- Performance legend — shown after perf data loads -->
+    <div class="perf-legend" id="perf-legend" style="display:none">
+      <div class="legend-header">Row Highlighting Guide</div>
+      <div class="legend-rows">
+        <div class="legend-item">
+          <div class="legend-swatch" style="background:#fee2e2"></div>
+          <div class="legend-text">
+            <strong>Red — Sustained Decline</strong>
+            <span>Negative returns across 1M, 3M, 6M, YTD <em>and</em> 1Y</span>
+          </div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-swatch" style="background:#ffedd5"></div>
+          <div class="legend-text">
+            <strong>Orange — Short-Term Weakness</strong>
+            <span>Negative returns across 1M, 3M <em>and</em> 6M</span>
+          </div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-swatch" style="background:#dcfce7"></div>
+          <div class="legend-text">
+            <strong>Green — Long-Term Outperformer</strong>
+            <span>Beats S&amp;P 500 (SPY) on 1Y, 3Y <em>and</em> 5Y</span>
+          </div>
+        </div>
+      </div>
+      <div class="legend-spy" id="perf-status">Loading S&amp;P 500 benchmark…</div>
+    </div>
+
+    <div class="table-header-bar">
+      <button class="btn-csv" id="csv-btn" onclick="downloadCSV()">⬇ Download CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-col="ticker">Ticker <span class="sort-icon">▲▼</span></th>
+            <th data-col="name">Name <span class="sort-icon">▲▼</span></th>
+            <th data-col="current_value" class="num">Current Value <span class="sort-icon">▲▼</span></th>
+            <th data-col="cost_basis"    class="num">Cost Basis <span class="sort-icon">▲▼</span></th>
+            <th data-col="gain_loss"     class="num">Gain / Loss <span class="sort-icon">▲▼</span></th>
+            <th data-col="return_pct"    class="num">Return % <span class="sort-icon">▲▼</span></th>
+            <th data-col="expense_ratio" class="num">Exp. Ratio <span class="sort-icon">▲▼</span></th>
+            <th data-col="morningstar"   class="num">Morningstar <span class="sort-icon">▲▼</span></th>
+            <th data-col="weight"        class="num">Weight <span class="sort-icon">▲▼</span></th>
+            <th data-col="p_1M"  class="num perf-head">1M <span class="sort-icon">▲▼</span></th>
+            <th data-col="p_3M"  class="num perf-head">3M <span class="sort-icon">▲▼</span></th>
+            <th data-col="p_6M"  class="num perf-head">6M <span class="sort-icon">▲▼</span></th>
+            <th data-col="p_YTD" class="num perf-head">YTD <span class="sort-icon">▲▼</span></th>
+            <th data-col="p_1Y"  class="num perf-head">1Y <span class="sort-icon">▲▼</span></th>
+            <th data-col="p_3Y"  class="num perf-head">3Y <span class="sort-icon">▲▼</span></th>
+            <th data-col="p_5Y"  class="num perf-head">5Y <span class="sort-icon">▲▼</span></th>
+          </tr>
+        </thead>
+        <tbody id="holdings-body"></tbody>
+        <tfoot  id="holdings-foot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // ── Theme ────────────────────────────────────────────────────────────────
+
+    const themeBtn = document.getElementById("theme-toggle");
+
+    function applyTheme(dark) {
+      document.documentElement.classList.toggle("dark", dark);
+      themeBtn.textContent = dark ? "☀️ Light" : "🌙 Dark";
+    }
+
+    themeBtn.addEventListener("click", () => {
+      const isDark = !document.documentElement.classList.contains("dark");
+      applyTheme(isDark);
+      localStorage.setItem("pt_theme", isDark ? "dark" : "light");
+    });
+
+    // Apply saved theme immediately (before first paint)
+    applyTheme(localStorage.getItem("pt_theme") === "dark");
+
+    const dropZone   = document.getElementById("drop-zone");
+    const fileInput  = document.getElementById("file-input");
+    const fileListEl = document.getElementById("file-list");
+    const analyzeBtn = document.getElementById("analyze-btn");
+    const resetBtn   = document.getElementById("reset-btn");
+    const sampleBtn  = document.getElementById("sample-btn");
+    const statusEl   = document.getElementById("status");
+    const resultsEl  = document.getElementById("results");
+
+    let fileEntries = [];
+    let sortCol = "ticker";
+    let sortAsc = true;
+    let perfData = {};
+    let spyPerf  = null;
+    const PERF_PERIODS = ["1M","3M","6M","YTD","1Y","3Y","5Y"];
+
+    // ── Persistence ──────────────────────────────────────────────────────────
+
+    function saveState() {
+      try {
+        const serializable = fileEntries.map(en => ({
+          name: en.name, enabled: en.enabled, holdings: en.holdings, cash: en.cash,
+        }));
+        localStorage.setItem("pt_fileEntries", JSON.stringify(serializable));
+        localStorage.setItem("pt_sortCol",     sortCol);
+        localStorage.setItem("pt_sortAsc",     JSON.stringify(sortAsc));
+        localStorage.setItem("pt_perfData",    JSON.stringify(perfData));
+        localStorage.setItem("pt_spyPerf",     JSON.stringify(spyPerf));
+      } catch (_) {}
+    }
+
+    function restoreState() {
+      try {
+        const entries = localStorage.getItem("pt_fileEntries");
+        if (entries) fileEntries = JSON.parse(entries).map(en => ({ ...en, file: null }));
+        const sc = localStorage.getItem("pt_sortCol");
+        if (sc) sortCol = sc;
+        const sa = localStorage.getItem("pt_sortAsc");
+        if (sa !== null) sortAsc = JSON.parse(sa);
+        const pd = localStorage.getItem("pt_perfData");
+        if (pd) perfData = JSON.parse(pd);
+        const sp = localStorage.getItem("pt_spyPerf");
+        if (sp !== null) spyPerf = JSON.parse(sp);
+      } catch (_) {}
+    }
+
+    function clearState() {
+      ["pt_fileEntries","pt_sortCol","pt_sortAsc","pt_perfData","pt_spyPerf"]
+        .forEach(k => localStorage.removeItem(k));
+    }
+
+    // ── File management ──────────────────────────────────────────────────────
+
+    function addFiles(newFiles) {
+      for (const f of newFiles) {
+        if (!f.name.endsWith(".csv")) continue;
+        if (fileEntries.some(e => e.name === f.name && e.file && e.file.size === f.size)) continue;
+        fileEntries.push({ file: f, name: f.name, enabled: true, holdings: null, cash: 0 });
+      }
+      renderFileList();
+      syncAnalyzeBtn();
+    }
+
+    function removeEntry(idx) {
+      fileEntries.splice(idx, 1);
+      renderFileList(); syncAnalyzeBtn(); saveState();
+      if (resultsEl.style.display !== "none") rerender();
+    }
+
+    function toggleEntry(idx) {
+      fileEntries[idx].enabled = !fileEntries[idx].enabled;
+      renderFileList(); saveState();
+      if (resultsEl.style.display !== "none") rerender();
+    }
+
+    function renderFileList() {
+      fileListEl.innerHTML = "";
+      fileEntries.forEach((entry, idx) => {
+        const pill = document.createElement("label");
+        if (entry.error) {
+          pill.className = "file-pill error";
+          pill.innerHTML = `
+            <span>⚠️</span>
+            <span class="pill-name">${entry.name}</span>
+            <span class="pill-error" title="${entry.error}">${entry.error}</span>
+            <button class="remove-btn" data-idx="${idx}" title="Remove" type="button">✕</button>
+          `;
+        } else {
+          pill.className = "file-pill" + (entry.enabled ? "" : " disabled");
+          const parsed = entry.holdings !== null
+            ? `<span class="pill-count">${entry.holdings.length} holding${entry.holdings.length !== 1 ? "s" : ""}</span>`
+            : "";
+          pill.innerHTML = `
+            <input type="checkbox" ${entry.enabled ? "checked" : ""} data-idx="${idx}" />
+            <span>📄</span>
+            <span class="pill-name">${entry.name}</span>
+            ${parsed}
+            <button class="remove-btn" data-idx="${idx}" title="Remove" type="button">✕</button>
+          `;
+        }
+        fileListEl.appendChild(pill);
+      });
+      resetBtn.style.display = fileEntries.length > 0 ? "inline-block" : "none";
+    }
+
+    function syncAnalyzeBtn() {
+      analyzeBtn.disabled = fileEntries.length === 0;
+    }
+
+    fileListEl.addEventListener("change", (e) => {
+      if (e.target.type !== "checkbox") return;
+      e.stopPropagation();
+      toggleEntry(parseInt(e.target.dataset.idx));
+    });
+
+    fileListEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".remove-btn");
+      if (btn) { e.preventDefault(); e.stopPropagation(); removeEntry(parseInt(btn.dataset.idx)); }
+      else e.stopPropagation();
+    });
+
+    fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
+
+    dropZone.addEventListener("dragover",  (e) => { e.preventDefault(); dropZone.classList.add("drag-over"); });
+    dropZone.addEventListener("dragleave", ()  => dropZone.classList.remove("drag-over"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault(); dropZone.classList.remove("drag-over"); addFiles(e.dataTransfer.files);
+    });
+
+    resetBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      fileEntries = []; perfData = {}; spyPerf = null;
+      clearState();
+      renderFileList(); syncAnalyzeBtn();
+      resultsEl.style.display = "none"; statusEl.textContent = "";
+      document.getElementById("perf-legend").style.display = "none";
+    });
+
+    analyzeBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const unparsed = fileEntries.filter(en => en.holdings === null);
+      if (!unparsed.length) { rerender(); return; }
+      analyzeBtn.disabled = true;
+      statusEl.innerHTML = '<span class="spinner"></span> Parsing files…';
+      const fd = new FormData();
+      unparsed.forEach(en => fd.append("files", en.file));
+      try {
+        const res  = await fetch("/upload", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) { statusEl.innerHTML = `<span class="error-msg">Error: ${data.error}</span>`; return; }
+        const byName = {};
+        for (const f of data.files) byName[f.name] = f;
+        const errorByName = {};
+        for (const e of (data.errors || [])) errorByName[e.name] = e.error;
+        for (const en of unparsed) {
+          if (byName[en.name]) { en.holdings = byName[en.name].holdings; en.cash = byName[en.name].cash || 0; }
+          else if (errorByName[en.name]) { en.error = errorByName[en.name]; en.enabled = false; }
+        }
+        renderFileList();
+        const hasSuccess = fileEntries.some(en => en.holdings !== null);
+        if (hasSuccess) rerender();
+        saveState(); statusEl.textContent = "";
+      } catch (err) {
+        statusEl.innerHTML = `<span class="error-msg">Request failed: ${err.message}</span>`;
+      } finally {
+        analyzeBtn.disabled = fileEntries.length === 0;
+      }
+    });
+
+    sampleBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      statusEl.innerHTML = '<span class="spinner"></span> Loading sample data…';
+      resultsEl.style.display = "none";
+      const res  = await fetch("/sample");
+      if (!res.ok) { statusEl.textContent = "Could not load sample data."; return; }
+      const data = await res.json();
+      fileEntries = data.files.map(fd => ({
+        file: null, name: fd.name, enabled: true, holdings: fd.holdings, cash: fd.cash || 0,
+      }));
+      renderFileList(); syncAnalyzeBtn(); rerender(); saveState(); statusEl.textContent = "";
+    });
+
+    // ── Sorting ──────────────────────────────────────────────────────────────
+
+    document.querySelector("thead tr").addEventListener("click", (e) => {
+      const th = e.target.closest("th[data-col]");
+      if (!th) return;
+      const col = th.dataset.col;
+      if (col === sortCol) { sortAsc = !sortAsc; }
+      else { sortCol = col; sortAsc = col === "ticker" || col === "name"; }
+      saveState();
+      if (resultsEl.style.display !== "none") rerender();
+    });
+
+    function sortHoldings(holdings) {
+      return [...holdings].sort((a, b) => {
+        let av, bv;
+        if (sortCol === "return_pct") {
+          av = a.cost_basis ? a.gain_loss / a.cost_basis : 0;
+          bv = b.cost_basis ? b.gain_loss / b.cost_basis : 0;
+        } else if (sortCol === "ticker" || sortCol === "name") {
+          av = (sortCol === "ticker" ? a.ticker : a.name).toLowerCase();
+          bv = (sortCol === "ticker" ? b.ticker : b.name).toLowerCase();
+          return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+        } else if (sortCol === "morningstar") {
+          av = a.morningstar ?? -1; bv = b.morningstar ?? -1;
+        } else if (sortCol === "expense_ratio") {
+          av = a.expense_ratio ?? Infinity; bv = b.expense_ratio ?? Infinity;
+        } else if (sortCol.startsWith("p_")) {
+          const period = sortCol.slice(2);
+          av = perfData[a.ticker]?.[period] ?? null;
+          bv = perfData[b.ticker]?.[period] ?? null;
+          if (av === null && bv === null) return 0;
+          if (av === null) return 1;
+          if (bv === null) return -1;
+        } else {
+          av = a[sortCol] ?? 0; bv = b[sortCol] ?? 0;
+        }
+        return sortAsc ? av - bv : bv - av;
+      });
+    }
+
+    function updateSortHeaders() {
+      document.querySelectorAll("thead th[data-col]").forEach(th => {
+        const active = th.dataset.col === sortCol;
+        th.classList.toggle("sort-active", active);
+        const icon = th.querySelector(".sort-icon");
+        icon.textContent = active ? (sortAsc ? "▲" : "▼") : "▲▼";
+        icon.style.opacity = active ? "1" : "0.35";
+      });
+    }
+
+    // ── Consolidation ─────────────────────────────────────────────────────────
+
+    function consolidate(holdingsList) {
+      const map = new Map();
+      for (const h of holdingsList) {
+        if (!map.has(h.ticker)) {
+          map.set(h.ticker, { ...h });
+        } else {
+          const m = map.get(h.ticker);
+          if (!m.name || m.name === "—") m.name = h.name;
+          m.current_value += h.current_value;
+          m.cost_basis    += h.cost_basis;
+          if (!m.morningstar   && h.morningstar)   m.morningstar   = h.morningstar;
+          if (!m.expense_ratio && h.expense_ratio) m.expense_ratio = h.expense_ratio;
+        }
+      }
+      for (const m of map.values()) m.gain_loss = m.current_value - m.cost_basis;
+      return [...map.values()];
+    }
+
+    function rerender() {
+      const active = fileEntries.filter(en => en.enabled && en.holdings !== null);
+      const consolidated = consolidate(active.flatMap(en => en.holdings));
+      const totalCash = active.reduce((s, en) => s + (en.cash || 0), 0);
+      const holdingsValue = consolidated.reduce((s, h) => s + h.current_value, 0);
+      const totalValue = holdingsValue + totalCash;
+      const totalCost  = consolidated.reduce((s, h) => s + h.cost_basis, 0);
+      const totalGL    = holdingsValue - totalCost;
+
+      consolidated.forEach(h => {
+        h.weight = totalValue > 0 ? (h.current_value / totalValue) * 100 : 0;
+      });
+
+      updateSortHeaders();
+      renderActiveFilesBar(active);
+      renderSummary(totalValue, totalCost, totalGL);
+      renderTable(sortHoldings(consolidated), totalValue, totalCost, totalGL, totalCash);
+      resultsEl.style.display = "block";
+      fetchPerformance(consolidated.map(h => h.ticker), consolidated, totalValue, totalCost, totalGL, totalCash);
+    }
+
+    async function fetchPerformance(tickers, consolidated, totalValue, totalCost, totalGL, totalCash) {
+      const perfStatusEl = document.getElementById("perf-status");
+      const perfLegendEl = document.getElementById("perf-legend");
+      perfLegendEl.style.display = "flex";
+      perfStatusEl.textContent = "Loading S&P 500 benchmark and performance data…";
+      try {
+        const res = await fetch("/performance", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({tickers}),
+        });
+        if (!res.ok) { perfStatusEl.textContent = "Performance data unavailable."; return; }
+        const data = await res.json();
+        perfData = data.performance || {};
+        spyPerf  = data.spy || null;
+        saveState();
+        perfStatusEl.textContent = spyPerf
+          ? `S&P 500 benchmark (SPY) — 1Y: ${fmtPerf(spyPerf["1Y"])}  ·  3Y: ${fmtPerf(spyPerf["3Y"])}  ·  5Y: ${fmtPerf(spyPerf["5Y"])}`
+          : "S&P 500 benchmark unavailable.";
+        renderTable(sortHoldings(consolidated), totalValue, totalCost, totalGL, totalCash);
+      } catch {
+        perfStatusEl.textContent = "Performance data unavailable.";
+      }
+    }
+
+    // ── Render helpers ────────────────────────────────────────────────────────
+
+    function fmt(val) {
+      return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(val);
+    }
+    function fmtGL(val) {
+      const s = fmt(Math.abs(val));
+      return val >= 0 ? `+${s}` : `-${s}`;
+    }
+    function fmtPct(gl, cost) {
+      if (!cost) return "—";
+      const pct = (gl / cost) * 100;
+      return `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
+    }
+    function glClass(val) { return val > 0 ? "gain" : val < 0 ? "loss" : "neutral"; }
+    function truncate(str, max = 30) { return str.length <= max ? str : str.slice(0, max - 1) + "…"; }
+    function fmtWeight(pct) { return pct.toFixed(2) + "%"; }
+    function fmtStars(rating) {
+      if (!rating) return '<span class="stars-empty">—</span>';
+      return `<span class="stars">${"★".repeat(rating)}</span><span class="stars-empty">${"★".repeat(5 - rating)}</span>`;
+    }
+    function fmtExpenseRatio(val) {
+      if (val === null || val === undefined) return "—";
+      return val.toFixed(2) + "%";
+    }
+    function fmtPerf(val) {
+      if (val === null || val === undefined) return "—";
+      return `${val >= 0 ? "+" : ""}${val.toFixed(1)}%`;
+    }
+
+    function rowPerfClass(ticker) {
+      const p = perfData[ticker];
+      if (!p) return "";
+      const neg1M  = p["1M"]  !== null && p["1M"]  < 0;
+      const neg3M  = p["3M"]  !== null && p["3M"]  < 0;
+      const neg6M  = p["6M"]  !== null && p["6M"]  < 0;
+      const negYTD = p["YTD"] !== null && p["YTD"] < 0;
+      const neg1Y  = p["1Y"]  !== null && p["1Y"]  < 0;
+      if (neg1M && neg3M && neg6M && negYTD && neg1Y) return "perf-red";
+      if (neg1M && neg3M && neg6M) return "perf-orange";
+      if (spyPerf) {
+        const beats1Y = p["1Y"] !== null && spyPerf["1Y"] !== null && p["1Y"] > spyPerf["1Y"];
+        const beats3Y = p["3Y"] !== null && spyPerf["3Y"] !== null && p["3Y"] > spyPerf["3Y"];
+        const beats5Y = p["5Y"] !== null && spyPerf["5Y"] !== null && p["5Y"] > spyPerf["5Y"];
+        if (beats1Y && beats3Y && beats5Y) return "perf-green";
+      }
+      return "";
+    }
+
+    function perfCells(ticker) {
+      const p = perfData[ticker];
+      if (p === undefined) return PERF_PERIODS.map(() => `<td class="perf loading">…</td>`).join("");
+      if (p === null)      return PERF_PERIODS.map(() => `<td class="perf">—</td>`).join("");
+      return PERF_PERIODS.map(period => {
+        const val = p[period];
+        let cls = val === null ? "" : val >= 0 ? "perf-pos" : "perf-neg";
+        if (["1Y","3Y","5Y"].includes(period) && spyPerf && val !== null && spyPerf[period] !== null) {
+          cls = val > spyPerf[period] ? "perf-beat" : "perf-miss";
+        }
+        return `<td class="perf${cls ? " "+cls : ""}">${fmtPerf(val)}</td>`;
+      }).join("");
+    }
+
+    function renderActiveFilesBar(active) {
+      const bar = document.getElementById("active-files-bar");
+      const overlapBar = document.getElementById("overlap-bar");
+      if (!active.length) { bar.innerHTML = ""; overlapBar.style.display = "none"; return; }
+
+      bar.innerHTML = `<span class="active-files-label">Showing:</span>` +
+        active.map(en =>
+          `<div class="active-file-chip"><strong>${en.name}</strong> — ${en.holdings.length} holding${en.holdings.length !== 1 ? "s" : ""}</div>`
+        ).join("");
+
+      // Compute overlaps: tickers that appear in 2+ active files
+      if (active.length < 2) { overlapBar.style.display = "none"; return; }
+      const tickerFiles = new Map();
+      for (const en of active) {
+        for (const h of en.holdings) {
+          if (!tickerFiles.has(h.ticker)) tickerFiles.set(h.ticker, new Set());
+          tickerFiles.get(h.ticker).add(en.name);
+        }
+      }
+      const overlapping = [...tickerFiles.entries()]
+        .filter(([, files]) => files.size > 1)
+        .sort(([a], [b]) => a.localeCompare(b));
+
+      overlapBar.style.display = "flex";
+      if (overlapping.length === 0) {
+        overlapBar.innerHTML = `<span class="overlap-label">Overlaps:</span><span class="overlap-none">No tickers shared across accounts</span>`;
+      } else {
+        overlapBar.innerHTML = `<span class="overlap-label">Overlaps (${overlapping.length}):</span>` +
+          overlapping.map(([ticker, files]) =>
+            `<div class="overlap-chip" title="In: ${[...files].join(", ")}">${ticker} <span style="opacity:0.6;font-size:0.68rem">${files.size} accounts</span></div>`
+          ).join("");
+      }
+    }
+
+    function renderSummary(totalValue, totalCost, totalGL) {
+      const c = glClass(totalGL);
+      document.getElementById("summary-bar").innerHTML = `
+        <div class="summary-pill">
+          <div class="pill-label">Portfolio Value</div>
+          <div class="pill-value neutral">${fmt(totalValue)}</div>
+        </div>
+        <div class="summary-pill">
+          <div class="pill-label">Total Cost Basis</div>
+          <div class="pill-value neutral">${fmt(totalCost)}</div>
+        </div>
+        <div class="summary-pill">
+          <div class="pill-label">Total Gain / Loss</div>
+          <div class="pill-value ${c}">${fmtGL(totalGL)}</div>
+        </div>
+        <div class="summary-pill">
+          <div class="pill-label">Overall Return</div>
+          <div class="pill-value ${c}">${fmtPct(totalGL, totalCost)}</div>
+        </div>
+      `;
+    }
+
+    function renderTable(holdings, totalValue, totalCost, totalGL, totalCash) {
+      const tbody = document.getElementById("holdings-body");
+      const rows = holdings.map(h => {
+        const c = glClass(h.gain_loss);
+        const fullName = h.name || "—";
+        const nameCell = fullName.length > 30
+          ? `<td title="${fullName}">${truncate(fullName)}</td>`
+          : `<td>${fullName}</td>`;
+        const rowClass = rowPerfClass(h.ticker);
+        return `
+          <tr${rowClass ? ` class="${rowClass}"` : ""}>
+            <td><span class="ticker-badge">${h.ticker}</span></td>
+            ${nameCell}
+            <td class="num">${fmt(h.current_value)}</td>
+            <td class="num">${fmt(h.cost_basis)}</td>
+            <td class="num ${c}">${fmtGL(h.gain_loss)}</td>
+            <td class="num ${c}">${fmtPct(h.gain_loss, h.cost_basis)}</td>
+            <td class="num">${fmtExpenseRatio(h.expense_ratio)}</td>
+            <td class="num">${fmtStars(h.morningstar)}</td>
+            <td class="num">${fmtWeight(h.weight ?? 0)}</td>
+            ${perfCells(h.ticker)}
+          </tr>`;
+      });
+
+      if (totalCash > 0) {
+        const cashWeight = totalValue > 0 ? (totalCash / totalValue) * 100 : 0;
+        const emptyPerf = PERF_PERIODS.map(() => `<td class="perf">—</td>`).join("");
+        rows.push(`
+          <tr class="cash-row">
+            <td><span class="ticker-badge cash-badge">CASH</span></td>
+            <td>Cash &amp; Equivalents</td>
+            <td class="num">${fmt(totalCash)}</td>
+            <td class="num">—</td><td class="num">—</td><td class="num">—</td>
+            <td class="num">—</td>
+            <td class="num">—</td>
+            <td class="num">${fmtWeight(cashWeight)}</td>
+            ${emptyPerf}
+          </tr>`);
+      }
+
+      tbody.innerHTML = rows.join("");
+
+      const c = glClass(totalGL);
+      const emptyPerfFoot = PERF_PERIODS.map(() => `<td></td>`).join("");
+      document.getElementById("holdings-foot").innerHTML = `
+        <tr>
+          <td colspan="2">Total</td>
+          <td class="num">${fmt(totalValue)}</td>
+          <td class="num">${fmt(totalCost)}</td>
+          <td class="num ${c}">${fmtGL(totalGL)}</td>
+          <td class="num ${c}">${fmtPct(totalGL, totalCost)}</td>
+          <td></td><td></td>
+          <td class="num">100.00%</td>
+          ${emptyPerfFoot}
+        </tr>`;
+    }
+
+    // ── CSV export ───────────────────────────────────────────────────────────
+
+    function downloadCSV() {
+      const active = fileEntries.filter(en => en.enabled && en.holdings !== null);
+      const consolidated = consolidate(active.flatMap(en => en.holdings));
+      const totalCash = active.reduce((s, en) => s + (en.cash || 0), 0);
+      const holdingsValue = consolidated.reduce((s, h) => s + h.current_value, 0);
+      const totalValue = holdingsValue + totalCash;
+      consolidated.forEach(h => { h.weight = totalValue > 0 ? (h.current_value / totalValue) * 100 : 0; });
+
+      const headers = ["Ticker","Name","Current Value","Cost Basis","Gain/Loss","Return %","Exp. Ratio","Morningstar","Weight","1M","3M","6M","YTD","1Y","3Y","5Y"];
+      const escape = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+      const dataRows = sortHoldings(consolidated).map(h => {
+        const gl = h.gain_loss;
+        const retPct = h.cost_basis ? ((gl / h.cost_basis) * 100).toFixed(2) + "%" : "—";
+        const p = perfData[h.ticker];
+        const perfCols = PERF_PERIODS.map(period => p ? (p[period] !== null && p[period] !== undefined ? p[period].toFixed(1) + "%" : "—") : "—");
+        return [
+          h.ticker, h.name || "—",
+          h.current_value.toFixed(2), h.cost_basis.toFixed(2),
+          gl.toFixed(2), retPct,
+          h.expense_ratio !== null && h.expense_ratio !== undefined ? h.expense_ratio.toFixed(2) + "%" : "—",
+          h.morningstar ?? "—",
+          (h.weight ?? 0).toFixed(2) + "%",
+          ...perfCols,
+        ].map(escape).join(",");
+      });
+
+      if (totalCash > 0) {
+        const cashWeight = totalValue > 0 ? (totalCash / totalValue * 100).toFixed(2) + "%" : "0.00%";
+        const emptyPerf = PERF_PERIODS.map(() => "—");
+        dataRows.push([
+          "CASH", "Cash & Equivalents", totalCash.toFixed(2), "—", "—", "—", "—", "—", cashWeight, ...emptyPerf,
+        ].map(escape).join(","));
+      }
+
+      const csv = [headers.map(escape).join(","), ...dataRows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "portfolio.csv"; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ── Boot: restore persisted state ────────────────────────────────────────
+
+    (function boot() {
+      restoreState();
+      if (fileEntries.length === 0) return;
+      renderFileList();
+      syncAnalyzeBtn();
+      const hasData = fileEntries.some(en => en.holdings !== null);
+      if (!hasData) return;
+
+      // Render immediately with stored data (skip server round-trip for perf)
+      const active = fileEntries.filter(en => en.enabled && en.holdings !== null);
+      const consolidated = consolidate(active.flatMap(en => en.holdings));
+      const totalCash    = active.reduce((s, en) => s + (en.cash || 0), 0);
+      const holdingsValue = consolidated.reduce((s, h) => s + h.current_value, 0);
+      const totalValue   = holdingsValue + totalCash;
+      const totalCost    = consolidated.reduce((s, h) => s + h.cost_basis, 0);
+      const totalGL      = holdingsValue - totalCost;
+      consolidated.forEach(h => { h.weight = totalValue > 0 ? (h.current_value / totalValue) * 100 : 0; });
+
+      updateSortHeaders();
+      renderActiveFilesBar(active);
+      renderSummary(totalValue, totalCost, totalGL);
+      renderTable(sortHoldings(consolidated), totalValue, totalCost, totalGL, totalCash);
+      resultsEl.style.display = "block";
+
+      if (Object.keys(perfData).length > 0) {
+        const perfLegendEl = document.getElementById("perf-legend");
+        perfLegendEl.style.display = "flex";
+        const perfStatusEl = document.getElementById("perf-status");
+        perfStatusEl.textContent = spyPerf
+          ? `S&P 500 benchmark (SPY) — 1Y: ${fmtPerf(spyPerf["1Y"])}  ·  3Y: ${fmtPerf(spyPerf["3Y"])}  ·  5Y: ${fmtPerf(spyPerf["5Y"])}`
+          : "S&P 500 benchmark unavailable.";
+        // Re-render table now that perfData is populated (for row highlights + perf cells)
+        renderTable(sortHoldings(consolidated), totalValue, totalCost, totalGL, totalCash);
+      }
+    })();
+  </script>
+</body>
+</html>

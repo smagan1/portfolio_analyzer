@@ -1,0 +1,9 @@
+Account Name,Account Number,Symbol,Description,Quantity,Last Price,Current Value,Cost Basis Total,Total Gain/Loss
+Brokerage,Z12345678,NVDA,NVIDIA Corporation,8,$880.00,"$7,040.00","$2,400.00","$4,640.00"
+Brokerage,Z12345678,CRM,Salesforce Inc.,10,$290.00,"$2,900.00","$2,100.00","$800.00"
+Brokerage,Z12345678,MSFT,Microsoft Corp.,6,$415.00,"$2,490.00","$2,100.00","$390.00"
+Brokerage,Z12345678,FXAIX,Fidelity 500 Index Fund,40,$205.50,"$8,220.00","$7,200.00","$1,020.00"
+Brokerage,Z12345678,QQQ,Invesco QQQ Trust ETF,5,$475.00,"$2,375.00","$2,000.00","$375.00"
+Brokerage,Z12345678,INTC,Intel Corporation,80,$21.50,"$1,720.00","$4,400.00","($2,680.00)"
+,,,,,,,,
+,,Total,,,,,"$24,745.00","$20,200.00","$4,545.00"

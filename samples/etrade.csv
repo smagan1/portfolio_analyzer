@@ -1,0 +1,6 @@
+Account Name,Account Number,Symbol,Description,Quantity,Last Price,Last Price Change,Current Value,Today's Gain/Loss $,Today's Gain/Loss %,Total Gain/Loss $,Total Gain/Loss %,% Of Account,Cost Per Share,Total Cost Basis,Type
+Individual Brokerage,XXXX-4821,CRM,SALESFORCE INC,10,$290.00,$2.50,"$2,900.00",$25.00,0.87%,$325.00,12.60%,16.2%,$215.00,"$2,150.00",EQ
+Individual Brokerage,XXXX-4821,SNOW,SNOWFLAKE INC,5,$155.00,-$1.20,"$775.00",-$6.00,-0.77%,-$425.00,-35.42%,4.3%,$240.00,"$1,200.00",EQ
+Individual Brokerage,XXXX-4821,PLTR,PALANTIR TECHNOLOGIES INC,250,$27.00,$0.45,"$6,750.00",$112.50,1.69%,"$2,250.00",50.00%,37.7%,$18.00,"$4,500.00",EQ
+Individual Brokerage,XXXX-4821,ARKK,ARK INNOVATION ETF,20,$46.50,-$0.30,"$930.00",-$6.00,-0.64%,-$310.00,-25.00%,5.2%,$62.00,"$1,240.00",MF
+Individual Brokerage,XXXX-4821,SCHD,SCHWAB US DIVIDEND EQUITY ETF,30,$28.50,$0.10,"$855.00",$3.00,0.35%,$45.00,5.56%,4.8%,$27.00,"$810.00",MF
