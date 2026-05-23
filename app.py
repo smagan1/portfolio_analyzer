@@ -11,6 +11,7 @@ from flask import Flask, render_template, request, jsonify
 
 sys.path.insert(0, str(Path(__file__).parent))
 from portfolio_tracker import load_csv, consolidate, Holding
+import expense_ratio as er_module
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB
@@ -42,11 +43,31 @@ def _fetch_one(ticker: str) -> tuple[str, dict]:
     try:
         import yfinance as yf
         info = yf.Ticker(ticker).info
-        er = info.get("annualReportExpenseRatio")
+        name = info.get("longName") or info.get("shortName") or ""
+
+        # Expense ratio only applies to funds/ETFs, not individual equities
+        quote_type = info.get("quoteType", "")
+        if quote_type == "MUTUALFUND":
+            # Resolution chain: Morningstar → EDGAR 497K → yfinance (last resort)
+            # yfinance annualReportExpenseRatio is a decimal (0.0041 → 0.41%)
+            resolved_er = er_module.resolve(ticker, fund_name=name)
+            if resolved_er is None:
+                yf_er = info.get("annualReportExpenseRatio")
+                resolved_er = round(yf_er * 100, 4) if yf_er is not None else None
+        elif quote_type == "ETF":
+            # Resolution chain: Morningstar → EDGAR 497K → yfinance (last resort)
+            # yfinance netExpenseRatio for ETFs is already in % form (0.08 → 0.08%)
+            resolved_er = er_module.resolve(ticker, fund_name=name)
+            if resolved_er is None:
+                net_er = info.get("netExpenseRatio")
+                resolved_er = round(net_er, 4) if net_er is not None else None
+        else:
+            resolved_er = None
+
         return ticker, {
-            "name": info.get("longName") or info.get("shortName") or "",
+            "name": name,
             "morningstar": info.get("morningStarOverallRating"),
-            "expense_ratio": round(er * 100, 4) if er is not None else None,
+            "expense_ratio": resolved_er,
         }
     except Exception:
         return ticker, {"name": "", "morningstar": None, "expense_ratio": None}
@@ -129,6 +150,8 @@ def _holdings_to_rows(holdings: list) -> list[dict]:
             "gain_loss": h.gain_loss,
             "morningstar": None,
             "expense_ratio": None,
+            # CSV-supplied ER kept separately so enrichment can fall back to it
+            "_csv_expense_ratio": h.expense_ratio,
         }
         for h in holdings
     ]
@@ -139,8 +162,15 @@ def _apply_enrichment(rows: list[dict]) -> None:
         yf = _yf_cache.get(row["ticker"], {})
         if not row["name"] or row["name"] == "—":
             row["name"] = yf.get("name") or "—"
-        row["morningstar"]   = yf.get("morningstar")
-        row["expense_ratio"] = yf.get("expense_ratio")
+        row["morningstar"] = yf.get("morningstar")
+        # Prefer Morningstar/EDGAR resolved ER → CSV value → yfinance (already in yf cache)
+        resolved = yf.get("expense_ratio")
+        row["expense_ratio"] = (
+            resolved
+            if resolved is not None
+            else row.get("_csv_expense_ratio")
+        )
+        row.pop("_csv_expense_ratio", None)  # clean up internal field
 
 
 # ── Routes ────────────────────────────────────────────────────────────────────
