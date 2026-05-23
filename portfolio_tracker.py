@@ -49,6 +49,12 @@ COST_PER_SHARE_ALIASES = [
 QUANTITY_ALIASES = [
     "quantity", "qty", "shares", "units", "share quantity", "num shares",
 ]
+EXPENSE_RATIO_ALIASES = [
+    "expense ratio", "net expense ratio", "total expense ratio",
+    "expense_ratio", "net_expense_ratio", "total_expense_ratio",
+    "mer", "management expense ratio", "annual expense ratio",
+]
+
 GAIN_LOSS_ALIASES = [
     "gain/loss", "gain loss", "gain or loss", "unrealized gain/loss",
     "unrealized gain loss", "p&l", "pnl", "profit loss", "profit/loss",
@@ -90,6 +96,8 @@ class Holding:
     gain_loss: float = 0.0
     # Track whether gain_loss was explicit or derived
     gain_loss_explicit: bool = False
+    # Expense ratio in % (e.g. 0.015 for 0.015%), parsed from CSV if present
+    expense_ratio: Optional[float] = None
 
 
 def normalize(col: str) -> str:
@@ -207,6 +215,7 @@ def load_csv(path: Path) -> tuple[list[Holding], float]:
     col_cost_per_share = match_column(headers, COST_PER_SHARE_ALIASES)
     col_quantity = match_column(headers, QUANTITY_ALIASES)
     col_gl = match_column(headers, GAIN_LOSS_ALIASES)
+    col_er = match_column(headers, EXPENSE_RATIO_ALIASES)
 
     if not col_ticker:
         print(f"Warning: could not find a ticker/symbol column in {path.name}. Skipping.", file=sys.stderr)
@@ -256,6 +265,15 @@ def load_csv(path: Path) -> tuple[list[Holding], float]:
         else:
             explicit = gain_loss_val is not None
 
+        # Expense ratio from CSV (stored as % — e.g. "0.015" or "0.015%")
+        expense_ratio_val: Optional[float] = None
+        if col_er:
+            er_raw = _safe_get(row, col_er)
+            if er_raw:
+                er_parsed = parse_number(er_raw)
+                if er_parsed is not None and 0 <= er_parsed <= 20:
+                    expense_ratio_val = er_parsed  # already in %
+
         h = Holding(
             ticker=ticker,
             name=name,
@@ -263,6 +281,7 @@ def load_csv(path: Path) -> tuple[list[Holding], float]:
             cost_basis=cost_basis or 0.0,
             gain_loss=gain_loss_val or 0.0,
             gain_loss_explicit=explicit,
+            expense_ratio=expense_ratio_val,
         )
         holdings.append(h)
 
@@ -287,6 +306,8 @@ def consolidate(all_holdings: list[Holding]) -> list[Holding]:
             m = merged[h.ticker]
             if not m.name and h.name:
                 m.name = h.name
+            if m.expense_ratio is None and h.expense_ratio is not None:
+                m.expense_ratio = h.expense_ratio
             m.current_value += h.current_value
             m.cost_basis += h.cost_basis
             m.gain_loss += h.gain_loss
