@@ -462,8 +462,33 @@
 
     /* ── Table header bar ── */
     .table-header-bar {
-      display: flex; justify-content: flex-end; align-items: center;
+      display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 0.5rem;
+    }
+
+    /* ── Type filter radio group ── */
+    .filter-group {
+      display: flex; align-items: center; gap: 0.35rem;
+    }
+    .filter-label {
+      font-size: 0.76rem; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.05em;
+      margin-right: 0.25rem;
+    }
+    .filter-btn {
+      display: inline-flex; align-items: center;
+      padding: 0.32rem 0.85rem;
+      border: 1px solid var(--border-card); border-radius: 20px;
+      font-size: 0.78rem; font-weight: 500; color: var(--text-sub);
+      cursor: pointer; user-select: none;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+    .filter-btn input[type="radio"] { display: none; }
+    .filter-btn:hover { border-color: #2563eb; color: #2563eb; }
+    .filter-btn.active {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff; border-color: transparent;
     }
 
     .btn-csv {
@@ -580,6 +605,21 @@
     </div>
 
     <div class="table-header-bar">
+      <div class="filter-group" id="type-filter">
+        <span class="filter-label">Show:</span>
+        <label class="filter-btn active" data-filter="all">
+          <input type="radio" name="holding-type" value="all" checked> All
+        </label>
+        <label class="filter-btn" data-filter="funds">
+          <input type="radio" name="holding-type" value="funds"> Mutual Funds / ETFs
+        </label>
+        <label class="filter-btn" data-filter="stocks">
+          <input type="radio" name="holding-type" value="stocks"> Stocks
+        </label>
+        <label class="filter-btn" data-filter="cash">
+          <input type="radio" name="holding-type" value="cash"> Cash
+        </label>
+      </div>
       <button class="btn-csv" id="csv-btn" onclick="downloadCSV()">⬇ Download CSV</button>
     </div>
     <div class="table-wrap">
@@ -644,6 +684,34 @@
     let perfData = {};
     let spyPerf  = null;
     const PERF_PERIODS = ["1M","3M","6M","YTD","1Y","3Y","5Y"];
+
+    // ── Type filter ──────────────────────────────────────────────────────────
+    let filterType = "all"; // "all" | "funds" | "stocks"
+
+    // Cached consolidated state (full portfolio, updated on every rerender)
+    let _consolidated = [];
+    let _totalCash    = 0;
+    let _totalValue   = 0;
+
+    function isStock(h) { return h.quote_type === "EQUITY"; }
+    function isFund(h)  { return !isStock(h); } // catch-all: MUTUALFUND, ETF, null, CUSIPs, unresolved
+
+    function applyTypeFilter(holdings) {
+      if (filterType === "all")    return holdings;
+      if (filterType === "funds")  return holdings.filter(isFund);
+      if (filterType === "stocks") return holdings.filter(isStock); // catch-all
+      if (filterType === "cash")   return []; // cash is not a holding; handled separately
+      return holdings;
+    }
+
+    document.getElementById("type-filter").addEventListener("change", (e) => {
+      if (e.target.type !== "radio") return;
+      filterType = e.target.value;
+      document.querySelectorAll(".filter-btn").forEach(btn =>
+        btn.classList.toggle("active", btn.dataset.filter === filterType)
+      );
+      if (resultsEl.style.display !== "none") renderAll();
+    });
 
     // ── Persistence ──────────────────────────────────────────────────────────
 
@@ -820,7 +888,7 @@
       if (col === sortCol) { sortAsc = !sortAsc; }
       else { sortCol = col; sortAsc = col === "ticker" || col === "name"; }
       saveState();
-      if (resultsEl.style.display !== "none") rerender();
+      if (resultsEl.style.display !== "none") renderAll();
     });
 
     function sortHoldings(holdings) {
@@ -881,28 +949,41 @@
       return [...map.values()];
     }
 
+    // renderAll applies the current type-filter to _consolidated and renders
+    // summary + table. Called by rerender(), radio change, and sort change.
+    function renderAll() {
+      const filtered     = applyTypeFilter(_consolidated);
+      const filteredVal  = filtered.reduce((s, h) => s + h.current_value, 0);
+      const filteredCost = filtered.reduce((s, h) => s + h.cost_basis, 0);
+      const filteredGL   = filteredVal - filteredCost;
+      // Cash shown in "All" and "Cash" views
+      const displayCash  = (filterType === "all" || filterType === "cash") ? _totalCash : 0;
+      const displayValue = filteredVal + displayCash;
+
+      renderSummary(displayValue, filteredCost, filteredGL);
+      renderTable(sortHoldings(filtered), filteredCost, filteredGL, displayCash);
+    }
+
     function rerender() {
       const active = fileEntries.filter(en => en.enabled && en.holdings !== null);
-      const consolidated = consolidate(active.flatMap(en => en.holdings));
-      const totalCash = active.reduce((s, en) => s + (en.cash || 0), 0);
-      const holdingsValue = consolidated.reduce((s, h) => s + h.current_value, 0);
-      const totalValue = holdingsValue + totalCash;
-      const totalCost  = consolidated.reduce((s, h) => s + h.cost_basis, 0);
-      const totalGL    = holdingsValue - totalCost;
+      _consolidated = consolidate(active.flatMap(en => en.holdings));
+      _totalCash    = active.reduce((s, en) => s + (en.cash || 0), 0);
+      const holdingsValue = _consolidated.reduce((s, h) => s + h.current_value, 0);
+      _totalValue = holdingsValue + _totalCash;
 
-      consolidated.forEach(h => {
-        h.weight = totalValue > 0 ? (h.current_value / totalValue) * 100 : 0;
+      // Weights are always relative to the full portfolio value
+      _consolidated.forEach(h => {
+        h.weight = _totalValue > 0 ? (h.current_value / _totalValue) * 100 : 0;
       });
 
       updateSortHeaders();
       renderActiveFilesBar(active);
-      renderSummary(totalValue, totalCost, totalGL);
-      renderTable(sortHoldings(consolidated), totalValue, totalCost, totalGL, totalCash);
+      renderAll();
       resultsEl.style.display = "block";
-      fetchPerformance(consolidated.map(h => h.ticker), consolidated, totalValue, totalCost, totalGL, totalCash);
+      fetchPerformance(_consolidated.map(h => h.ticker));
     }
 
-    async function fetchPerformance(tickers, consolidated, totalValue, totalCost, totalGL, totalCash) {
+    async function fetchPerformance(tickers) {
       const perfStatusEl = document.getElementById("perf-status");
       const perfLegendEl = document.getElementById("perf-legend");
       perfLegendEl.style.display = "flex";
@@ -921,7 +1002,7 @@
         perfStatusEl.textContent = spyPerf
           ? `S&P 500 benchmark (SPY) — 1Y: ${fmtPerf(spyPerf["1Y"])}  ·  3Y: ${fmtPerf(spyPerf["3Y"])}  ·  5Y: ${fmtPerf(spyPerf["5Y"])}`
           : "S&P 500 benchmark unavailable.";
-        renderTable(sortHoldings(consolidated), totalValue, totalCost, totalGL, totalCash);
+        renderAll();
       } catch {
         perfStatusEl.textContent = "Performance data unavailable.";
       }
@@ -1046,7 +1127,7 @@
       `;
     }
 
-    function renderTable(holdings, totalValue, totalCost, totalGL, totalCash) {
+    function renderTable(holdings, totalCost, totalGL, totalCash) {
       const tbody = document.getElementById("holdings-body");
       const rows = holdings.map(h => {
         const c = glClass(h.gain_loss);
@@ -1071,7 +1152,7 @@
       });
 
       if (totalCash > 0) {
-        const cashWeight = totalValue > 0 ? (totalCash / totalValue) * 100 : 0;
+        const cashWeight = _totalValue > 0 ? (totalCash / _totalValue) * 100 : 0;
         const emptyPerf = PERF_PERIODS.map(() => `<td class="perf">—</td>`).join("");
         rows.push(`
           <tr class="cash-row">
@@ -1089,16 +1170,19 @@
       tbody.innerHTML = rows.join("");
 
       const c = glClass(totalGL);
+      const displayValue = holdings.reduce((s, h) => s + h.current_value, 0) + totalCash;
+      const filteredWeight = holdings.reduce((s, h) => s + (h.weight || 0), 0)
+        + (totalCash > 0 && _totalValue > 0 ? (totalCash / _totalValue) * 100 : 0);
       const emptyPerfFoot = PERF_PERIODS.map(() => `<td></td>`).join("");
       document.getElementById("holdings-foot").innerHTML = `
         <tr>
           <td colspan="2">Total</td>
-          <td class="num">${fmt(totalValue)}</td>
+          <td class="num">${fmt(displayValue)}</td>
           <td class="num">${fmt(totalCost)}</td>
           <td class="num ${c}">${fmtGL(totalGL)}</td>
           <td class="num ${c}">${fmtPct(totalGL, totalCost)}</td>
           <td></td><td></td>
-          <td class="num">100.00%</td>
+          <td class="num">${filteredWeight.toFixed(2)}%</td>
           ${emptyPerfFoot}
         </tr>`;
     }
@@ -1106,17 +1190,14 @@
     // ── CSV export ───────────────────────────────────────────────────────────
 
     function downloadCSV() {
-      const active = fileEntries.filter(en => en.enabled && en.holdings !== null);
-      const consolidated = consolidate(active.flatMap(en => en.holdings));
-      const totalCash = active.reduce((s, en) => s + (en.cash || 0), 0);
-      const holdingsValue = consolidated.reduce((s, h) => s + h.current_value, 0);
-      const totalValue = holdingsValue + totalCash;
-      consolidated.forEach(h => { h.weight = totalValue > 0 ? (h.current_value / totalValue) * 100 : 0; });
+      // Use the currently filtered view (respects the active radio button)
+      const filtered     = applyTypeFilter(_consolidated);
+      const displayCash  = (filterType === "all" || filterType === "cash") ? _totalCash : 0;
 
       const headers = ["Ticker","Name","Current Value","Cost Basis","Gain/Loss","Return %","Exp. Ratio","Morningstar","Weight","1M","3M","6M","YTD","1Y","3Y","5Y"];
       const escape = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
-      const dataRows = sortHoldings(consolidated).map(h => {
+      const dataRows = sortHoldings(filtered).map(h => {
         const gl = h.gain_loss;
         const retPct = h.cost_basis ? ((gl / h.cost_basis) * 100).toFixed(2) + "%" : "—";
         const p = perfData[h.ticker];
@@ -1132,11 +1213,11 @@
         ].map(escape).join(",");
       });
 
-      if (totalCash > 0) {
-        const cashWeight = totalValue > 0 ? (totalCash / totalValue * 100).toFixed(2) + "%" : "0.00%";
+      if (displayCash > 0) {
+        const cashWeight = _totalValue > 0 ? (_totalCash / _totalValue * 100).toFixed(2) + "%" : "0.00%";
         const emptyPerf = PERF_PERIODS.map(() => "—");
         dataRows.push([
-          "CASH", "Cash & Equivalents", totalCash.toFixed(2), "—", "—", "—", "—", "—", cashWeight, ...emptyPerf,
+          "CASH", "Cash & Equivalents", displayCash.toFixed(2), "—", "—", "—", "—", "—", cashWeight, ...emptyPerf,
         ].map(escape).join(","));
       }
 
@@ -1158,20 +1239,17 @@
       const hasData = fileEntries.some(en => en.holdings !== null);
       if (!hasData) return;
 
-      // Render immediately with stored data (skip server round-trip for perf)
+      // Populate cache vars then render with current filter
       const active = fileEntries.filter(en => en.enabled && en.holdings !== null);
-      const consolidated = consolidate(active.flatMap(en => en.holdings));
-      const totalCash    = active.reduce((s, en) => s + (en.cash || 0), 0);
-      const holdingsValue = consolidated.reduce((s, h) => s + h.current_value, 0);
-      const totalValue   = holdingsValue + totalCash;
-      const totalCost    = consolidated.reduce((s, h) => s + h.cost_basis, 0);
-      const totalGL      = holdingsValue - totalCost;
-      consolidated.forEach(h => { h.weight = totalValue > 0 ? (h.current_value / totalValue) * 100 : 0; });
+      _consolidated   = consolidate(active.flatMap(en => en.holdings));
+      _totalCash      = active.reduce((s, en) => s + (en.cash || 0), 0);
+      const holdingsValue = _consolidated.reduce((s, h) => s + h.current_value, 0);
+      _totalValue     = holdingsValue + _totalCash;
+      _consolidated.forEach(h => { h.weight = _totalValue > 0 ? (h.current_value / _totalValue) * 100 : 0; });
 
       updateSortHeaders();
       renderActiveFilesBar(active);
-      renderSummary(totalValue, totalCost, totalGL);
-      renderTable(sortHoldings(consolidated), totalValue, totalCost, totalGL, totalCash);
+      renderAll();
       resultsEl.style.display = "block";
 
       if (Object.keys(perfData).length > 0) {
@@ -1181,8 +1259,7 @@
         perfStatusEl.textContent = spyPerf
           ? `S&P 500 benchmark (SPY) — 1Y: ${fmtPerf(spyPerf["1Y"])}  ·  3Y: ${fmtPerf(spyPerf["3Y"])}  ·  5Y: ${fmtPerf(spyPerf["5Y"])}`
           : "S&P 500 benchmark unavailable.";
-        // Re-render table now that perfData is populated (for row highlights + perf cells)
-        renderTable(sortHoldings(consolidated), totalValue, totalCost, totalGL, totalCash);
+        renderAll();
       }
     })();
   </script>
