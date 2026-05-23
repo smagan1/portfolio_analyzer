@@ -68,6 +68,7 @@ def _fetch_one(ticker: str) -> tuple[str, dict]:
             "name": name,
             "morningstar": info.get("morningStarOverallRating"),
             "expense_ratio": resolved_er,
+            "quote_type": quote_type,   # "EQUITY", "MUTUALFUND", "ETF", etc.
         }
     except Exception:
         return ticker, {"name": "", "morningstar": None, "expense_ratio": None}
@@ -150,6 +151,7 @@ def _holdings_to_rows(holdings: list) -> list[dict]:
             "gain_loss": h.gain_loss,
             "morningstar": None,
             "expense_ratio": None,
+            "quote_type": None,
             # CSV-supplied ER kept separately so enrichment can fall back to it
             "_csv_expense_ratio": h.expense_ratio,
         }
@@ -163,6 +165,7 @@ def _apply_enrichment(rows: list[dict]) -> None:
         if not row["name"] or row["name"] == "—":
             row["name"] = yf.get("name") or "—"
         row["morningstar"] = yf.get("morningstar")
+        row["quote_type"]  = yf.get("quote_type")
         # Prefer Morningstar/EDGAR resolved ER → CSV value → yfinance (already in yf cache)
         resolved = yf.get("expense_ratio")
         row["expense_ratio"] = (
