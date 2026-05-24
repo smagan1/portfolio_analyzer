@@ -50,14 +50,14 @@ def _fetch_one(ticker: str) -> tuple[str, dict]:
         if quote_type == "MUTUALFUND":
             # Resolution chain: Morningstar → EDGAR 497K → yfinance (last resort)
             # yfinance annualReportExpenseRatio is a decimal (0.0041 → 0.41%)
-            resolved_er = er_module.resolve(ticker, fund_name=name)
+            resolved_er = er_module.resolve(ticker, fund_name=name, quote_type=quote_type)
             if resolved_er is None:
                 yf_er = info.get("annualReportExpenseRatio")
                 resolved_er = round(yf_er * 100, 4) if yf_er is not None else None
         elif quote_type == "ETF":
-            # Resolution chain: Morningstar → EDGAR 497K → yfinance (last resort)
+            # Resolution chain: Morningstar only (EDGAR 497K is wrong for ETFs) → yfinance
             # yfinance netExpenseRatio for ETFs is already in % form (0.08 → 0.08%)
-            resolved_er = er_module.resolve(ticker, fund_name=name)
+            resolved_er = er_module.resolve(ticker, fund_name=name, quote_type=quote_type)
             if resolved_er is None:
                 net_er = info.get("netExpenseRatio")
                 resolved_er = round(net_er, 4) if net_er is not None else None
