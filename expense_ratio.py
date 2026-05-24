@@ -20,8 +20,9 @@ from typing import Optional
 
 # ── Cache ─────────────────────────────────────────────────────────────────────
 
-_CACHE_FILE = Path(__file__).parent / ".er_cache.json"
-_CACHE_TTL  = 30 * 24 * 3600          # 30 days
+_CACHE_FILE     = Path(__file__).parent / ".er_cache.json"
+_CACHE_TTL_HIT  = 30 * 24 * 3600   # 30 days  — keep confirmed values long
+_CACHE_TTL_MISS =      24 * 3600   # 24 hours — retry failed lookups next day
 _cache: dict = {}
 
 def _load_cache() -> None:
@@ -40,9 +41,12 @@ def _save_cache() -> None:
 
 def _cache_get(ticker: str) -> Optional[float]:
     entry = _cache.get(ticker)
-    if entry and (time.time() - entry.get("ts", 0)) < _CACHE_TTL:
-        return entry.get("er")  # may be None (= "we tried, found nothing")
-    return "MISS"               # sentinel meaning "not cached at all"
+    if entry:
+        er  = entry.get("er")
+        ttl = _CACHE_TTL_HIT if er is not None else _CACHE_TTL_MISS
+        if (time.time() - entry.get("ts", 0)) < ttl:
+            return er   # float = confirmed value; None = recently tried & failed
+    return "MISS"       # sentinel: not cached or stale — try sources again
 
 def _cache_set(ticker: str, er: Optional[float]) -> None:
     _cache[ticker] = {"er": er, "ts": time.time()}
@@ -60,18 +64,24 @@ _HEADERS = {
 _TIMEOUT = 12
 
 
-def resolve(ticker: str, fund_name: str = "") -> Optional[float]:
+def resolve(ticker: str, fund_name: str = "", quote_type: str = "") -> Optional[float]:
     """
     Return expense ratio in % from the most reliable available source,
     or None if no reliable source found (caller should fall back to CSV / yfinance).
     Results are cached on disk for 30 days.
+
+    quote_type: pass the yfinance quoteType ("ETF", "MUTUALFUND", etc.) to gate
+    which sources are tried.  EDGAR 497K is skipped for ETFs — ETFs do not file
+    497K documents, so any match is a *mutual fund that holds the ETF*, not the
+    ETF itself, which returns the wrong expense ratio.
     """
     cached = _cache_get(ticker)
     if cached != "MISS":
         return cached          # could be float or None (previously tried & failed)
 
     er = _from_morningstar(ticker)
-    if er is None:
+    if er is None and quote_type != "ETF":
+        # EDGAR 497K is authoritative for mutual funds but wrong for ETFs
         er = _from_edgar_497k(ticker)
 
     _cache_set(ticker, er)
